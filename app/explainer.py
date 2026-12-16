@@ -24,8 +24,10 @@ def explain_recommendations(mood_string: str, tracks: list[Track]) -> list[str |
     """Generates one-sentence explanations for recommended tracks using Claude."""
     try:
         message = client.messages.create(
-            model="claude-sonnet-4-20250514",
-            max_tokens=1024,
+            model="claude-sonnet-5-5",
+            max_tokens=4096,  # room for limit=50 explanations
+            thinking={"type": "between_tools"},  # lowest thinking setting, keeps latency down
+            output_config={"effort": "low"},
             system=(
                 "You are a music recommendation explainer. You will receive a mood description "
                 "and a list of songs. For each song, write exactly one sentence (under 30 words) explaining "
@@ -40,7 +42,7 @@ def explain_recommendations(mood_string: str, tracks: list[Track]) -> list[str |
                 ),
             }],
         )
-        raw = message.content[0].text.strip()
+        raw = next(block.text for block in message.content if block.type == "text").strip()
         if raw.startswith("```"):
             lines = raw.split("\n")
             raw = "\n".join(lines[1:])  # remove first line (```json)

@@ -118,7 +118,7 @@ def recommend_track(
     
     query_vector = track_to_vector(track)
     candidates = get_candidates(query_vector)
-    ranked_candidates = ranker_a(query_vector, candidates, db)
+    ranked_candidates = ranker_a(query_vector, candidates, db, n=body.limit)
     
     recommendations = [
         TrackRecommendation(
@@ -156,7 +156,7 @@ def recommend_mood(
 ) -> RecommendationResponse:
     query_vector = list(translate_mood(body.mood_string).values()) + [75] # popularity score
     candidates = get_candidates(query_vector)
-    recommendations = ranker_a(query_vector, candidates, db)
+    recommendations = ranker_a(query_vector, candidates, db, n=body.limit)
     tracks = [x[0] for x in recommendations]
     scores = [x[1] for x in recommendations]
     explanations = explain_recommendations(body.mood_string, tracks)
