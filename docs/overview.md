@@ -3,11 +3,10 @@
 ## Who I Am
 
 - Name: Nathan Nguyen
-- Student: Data Science major at UC San Diego, GPA 3.9, graduating June 2027
-- Current: NREIP data engineering internship (SQL pipelines, Azure SQL)
-- Goal: Data Science, Data Analyst, or Machine Learning internship for Summer 2027 — most of my existing skills already sit in this track
-- Experience: Python, Flask, FastAPI, SQL, PostgreSQL, Google Cloud Run, Firestore, scikit-learn, pandas, numpy
-- Gaps I'm closing with this project now (from a gap analysis against current DS/ML/MLE postings): MLOps/experiment tracking, a real RAG/vector-database component, an applied deep learning component, and — as a stretch — Airflow orchestration
+- Student: Data Science major at UC San Diego, GPA 3.95, graduating March 2028
+- Most recent: Data Science Intern, Naval Information Warfare Center Pacific (Jun–Aug 2026)
+- Goal: Data engineering internship for Summer 2027 at a consumer entertainment or engagement company
+- Current priority: [data_engineering_plan.md](data_engineering_plan.md). Earlier roadmaps are on hold.
 
 ---
 
@@ -17,7 +16,9 @@ This project started as a two-stage retrieval-ranking recommendation pipeline, a
 
 **Pivot 1 (historical):** I originally leaned toward an "ML" career identity because I'm good at math and it seemed like the obvious path, then reconsidered and pivoted this project toward SWE internship recruiting — closing gaps like a React frontend, auth, testing/CI-CD, and a system design write-up. Of that list, only the **React frontend actually got built** (mood + track-search flows, fully styled). Auth, testing/CI-CD, and the system design write-up were never implemented.
 
-**Pivot 2 (current):** my actual goal is a Data Science, Data Analyst, or Machine Learning internship for Summer 2027 — most of my existing skills already sit in this track, and I want this project to reflect that. A gap analysis against current DS/ML/MLE internship postings surfaced concrete, specific gaps: no MLOps/experiment tracking, no RAG/vector-database work, no applied deep learning project despite listing PyTorch as a skill. **The ML core stays as the foundation, the React frontend stays as a finished demo layer (no further frontend work), and engineering effort now goes into closing those DS/ML gaps**, in this priority order:
+**Pivot 3 (current, 2026-12-15):** data engineering. See [data_engineering_plan.md](data_engineering_plan.md). The DS/ML roadmap below is on hold.
+
+**Pivot 2 (on hold):** my actual goal is a Data Science, Data Analyst, or Machine Learning internship for Summer 2027 — most of my existing skills already sit in this track, and I want this project to reflect that. A gap analysis against current DS/ML/MLE internship postings surfaced concrete, specific gaps: no MLOps/experiment tracking, no RAG/vector-database work, no applied deep learning project despite listing PyTorch as a skill. **The ML core stays as the foundation, the React frontend stays as a finished demo layer (no further frontend work), and engineering effort now goes into closing those DS/ML gaps**, in this priority order:
 
 1. MLOps / experiment tracking — instrument the existing A/B pipeline with MLflow or Weights & Biases
 2. A real RAG / vector database component — replace or supplement Annoy with Pinecone or FAISS; restructure Claude mood translation as an actual RAG pipeline
@@ -26,7 +27,7 @@ This project started as a two-stage retrieval-ranking recommendation pipeline, a
 
 Full detail on each of these lives in `docs/project_spec.md`, Part 4 (Sections 29–32). Part 3 (Sections 24–28) documents the abandoned SWE-focused pivot — Section 24 (React frontend) is an accurate record of what was built and kept; Sections 25–28 are not being pursued.
 
-**How I want Claude to help:** prioritize teaching the underlying DS/ML/MLOps fundamentals while building — not just producing working code. I dislike "vibe coding" parts I don't understand, so explain the *why* behind experiment-tracking, RAG/vector-search, and embedding-model patterns as we go. Treat this as a resume/interview-defensible project: I should be able to confidently explain any architectural decision in a technical interview.
+**How I want Claude to help:** prioritize teaching the underlying data engineering fundamentals while building — not just producing working code. I dislike "vibe coding" parts I don't understand, so explain the *why* behind pipeline, modeling, orchestration and streaming patterns as we go. Treat this as a resume/interview-defensible project: I should be able to confidently explain any architectural decision in a technical interview.
 
 ---
 
@@ -36,7 +37,7 @@ A full-stack music recommendation product built around three things that made th
 
 1. **Natural language mood input** — user types "late night drive feeling nostalgic", Claude translates it into audio feature targets, system returns matching songs
 2. **Explainability** — every recommendation includes a plain English explanation of why it fits the mood
-3. **A/B testing framework** — two ranking strategies run in parallel, every request is logged, live metrics compare which strategy performs better (backend infrastructure exists; see Current Status)
+3. **A/B testing framework** — intended design only: requests are logged, but every request uses Strategy A and there are no live metrics yet
 
 The pitch, going forward, is production ML engineering maturity built on top of that pipeline: real experiment tracking, a RAG-based retrieval component, and an applied deep learning component — demoed through the existing React frontend, but the frontend itself isn't the pitch. This is built to demonstrate ML engineering skill to DS/ML/Data Analyst internship interviewers.
 
@@ -44,8 +45,8 @@ The pitch, going forward, is production ML engineering maturity built on top of 
 
 ## Career Context
 
-**Target role:** Data Science / Data Analyst / Machine Learning Intern — Summer 2027  
-**Why this project now:** the ML core (retrieval, ranking, LLM integration, A/B testing) is done, but doesn't yet demonstrate the specific tooling and depth DS/ML/MLE postings actually ask for — experiment tracking, RAG/vector search, and applied deep learning. Closing those gaps on top of an already-working, already-interesting recommendation system is faster and more credible than starting a new project from scratch.
+**Target role:** Data Engineering Intern — Summer 2027
+**Why this project now:** the recommender works but produces little usable event data. Building the pipeline around it practices what data engineering postings ask for: SQL and data modeling, orchestration, data quality, streaming and Spark.
 
 ---
 
@@ -350,6 +351,8 @@ docker compose logs db        # look for "ready to accept connections"
 
 ## Milestone Plan
 
+> **On hold as of 2026-12-15.** The current plan is `docs/data_engineering_plan.md`. Kept for reference.
+
 ### MVP (build first — nothing else until this works)
 - database.py and models.py complete and verified
 - tracks and recommendation_logs tables created in PostgreSQL
@@ -451,7 +454,7 @@ In progress:
 
 **ML v2 backlog (not currently scheduled ahead of the roadmap below):** POST /feedback endpoint, GET /experiments/results, Strategy B LightGBM ranker, A/B assignment wired to real group (currently hardcoded to "A"). Full detail in `docs/project_spec.md` Section 3.
 
-**Next steps (current priority, in order) — see `docs/project_spec.md` Part 4 for full detail on each:**
+**Previous next steps (on hold; current plan is `data_engineering_plan.md`) — see `docs/project_spec.md` Part 4 for full detail on each:**
 1. MLOps / experiment tracking (Section 29) — core done (baseline plus a four-point weight sweep on the corrected eval, compared in the MLflow UI). Config object, CLI selection, and the pool-size sweep are done. Optional: a trustworthy latency measurement (untimed warm-up plus repeated timings, median) with a rerun of the pool configs; per-query logging
 2. RAG / vector database (Section 30) — replace or supplement Annoy with Pinecone or FAISS; restructure Claude mood translation as an actual RAG pipeline
 3. Deep learning component (Section 31) — a learned embedding model (PyTorch) replacing the hand-engineered audio features, evaluated against that baseline

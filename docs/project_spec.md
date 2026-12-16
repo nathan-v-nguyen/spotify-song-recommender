@@ -2,14 +2,22 @@
 
 **Author:** Nathan Nguyen  
 **Type:** Personal portfolio project  
-**Primary audience:** Data Science, Data Analyst, and Machine Learning internship recruiters and hiring managers.  
-**Definition of done:** A DS/ML portfolio project demonstrating production ML engineering maturity — real experiment tracking, a RAG-based retrieval component, and a real deep-learning component — built on top of the existing A/B-tested recommendation pipeline, demoable via the existing (frozen) React frontend.  
+**Primary audience:** Data engineering internship recruiters and hiring managers.  
+**Definition of done:** See `docs/data_engineering_plan.md`.  
 **Most important quality:** Nathan's own understanding of every architectural decision. Working code that Nathan can't explain does not count as done.  
-**Claude's role on this project:** Teach the underlying DS/ML/MLOps fundamentals while building — explain the *why* behind experiment-tracking, RAG/vector-search, and embedding-model patterns, not just produce working code. Nathan dislikes "vibe coding" parts he doesn't understand.
+**Claude's role on this project:** Teach data engineering fundamentals while building. Nathan dislikes "vibe coding" parts he doesn't understand.
 
 ---
 
-## 0. Project Pivot — Read This First
+## Current Priority (2026-12-15): Data Engineering
+
+**Follow `docs/data_engineering_plan.md`.** It supersedes Section 0, Part 3 and Part 4, which are on hold. Sections 1–23 are a reference for the recommender; where they describe the A/B split, `POST /feedback` or experiment metrics, that is design, not working code.
+
+---
+
+## 0. Earlier Pivot History
+
+> **On hold as of 2026-12-15.** The current plan is `docs/data_engineering_plan.md`. Kept for reference.
 
 **This project has pivoted twice. This section describes the current (second) pivot, which supersedes the first.**
 
@@ -1290,9 +1298,11 @@ Pick one, don't build all:
 
 ---
 
-# Part 4: DS/ML Roadmap (Current Priority — See Section 0)
+# Part 4: DS/ML Roadmap (On Hold)
 
-**This is what's actually being worked on now.** Sections 1–23 describe the ML/recommendation core, which is done and stays as the foundation. Part 3 (Sections 24–28) is historical. This part describes the four things (three plus one stretch) that close the specific DS/ML skill gaps identified from current internship postings — see Section 0 for why.
+> **On hold as of 2026-12-15.** The current plan is `docs/data_engineering_plan.md`. Kept for reference.
+
+Sections 1–23 describe the ML/recommendation core, which is done and stays as the foundation. Part 3 (Sections 24–28) is historical. This part describes the four things (three plus one stretch) that close the specific DS/ML skill gaps identified from current internship postings — see Section 0 for why.
 
 ---
 

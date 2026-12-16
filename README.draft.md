@@ -1,6 +1,6 @@
 # Moodify — Mood-Based Music Recommendation with Experiment Tracking
 
-> TODO (one sentence, your words): what Moodify is and the one thing you want a recruiter to remember. Suggestion: lead with the result, e.g. a two-stage retrieval-and-ranking pipeline over 89,740 tracks, tuned and evaluated with MLflow.
+> I built a song recommendation engine that runs on a two-stage retrieval-and-ranking pipeline over 89,740 tracks, tuned and evaluated with MLflow. I discovered that a larger retrieval pool lifted average track popularity from 68 to 78 at about 0.002 similarity cost.
 
 ## Demo
 
@@ -19,6 +19,12 @@ Enter the name of a song and Moodify uses the same pipeline to return the 10 mos
 
 ![Moodify results page](docs/images/ui-results.png)
 
+## Key terms
+
+- **Valence:** a Spotify audio feature that measures how positive a track sounds, from 0 (sad, dark, angry) to 1 (happy, cheerful, euphoric).
+- **Approximate nearest neighbor search:** a way to find the items closest to a query without comparing against every item in the catalog. It trades a small chance of missing the exact closest items for a large speedup. Moodify uses Annoy, which builds a forest of trees (50 here) that split the audio-feature space into regions, so a search only has to look in the right region.
+- **Cosine similarity:** a score for how closely two feature vectors point in the same direction. For these features it ranges from 0 to 1, and 1 means an identical profile.
+
 ## Architecture
 
 > TODO: add a diagram (draw.io, Excalidraw, or Mermaid) showing the flow below, then explain in your own words *why* it is two stages.
@@ -32,13 +38,36 @@ Facts to cover:
 
 ## Experiment tracking and results
 
-> TODO: explain in your own words what a "run" is here and why it differs from a request log.
+I used MLflow to compare configurations of my pipeline. Each time I evaluate a configuration, MLflow records what I ran, how it scored, and the files needed to reproduce it, so I can compare configurations side by side instead of remembering numbers.
 
-Facts to cover:
-- Fixed evaluation set: 6 mood strings and 6 seed tracks, chosen to cover the valence/energy quadrants plus high speechiness and high instrumentalness/acousticness.
-- Metrics per run: average top-10 similarity, latency, and average popularity, for mood and track queries separately.
-- Every run is a named, validated configuration (`scripts/run_config.py`) logged to MLflow with its parameters, metrics, and artifacts (scaler, index hash, eval set).
-- The question tested: can you trade a little similarity for more popular recommendations, and which lever is better, the ranking weight or the retrieval pool size?
+A "run" is one pipeline configuration evaluated on the whole evaluation set. If two things differ in how the system is set up, they are two different runs. Each run has three kinds of content:
+- Parameters: the inputs that define the run, such as the ranker (A or B), popularity weight, popularity target, candidate pool size, `n_trees`, and the index hash
+- Metrics: the results I compare. There are six per run: similarity, latency, and popularity, each calculated separately for mood queries and for track queries
+- Artifacts: the files that make the run reproducible, such as the scaler, the evaluation queries, the frozen mood features, and the Annoy index
+
+### Metrics
+
+Each metric is an average across the evaluation queries (six mood descriptions, or six seed tracks), not a per-query result. For every query I take the top 10 recommendations and measure:
+
+- **Similarity:** the average cosine similarity between the query's audio-feature profile and each recommended track, after scaling every feature to the same 0–1 range. Scores here sit very close to 1 (0.96–0.99), so differences are small in absolute terms.
+- **Popularity:** the average of Spotify's 0–100 popularity score across the 10 recommended tracks.
+- **Latency:** the time in seconds for the retrieval search and the ranking step, which includes fetching the candidate tracks from the database. It does not include the Claude call, because the evaluation uses frozen mood translations.
+
+### The evaluation set
+
+To compare two configurations fairly, they have to face identical inputs. I wrote 6 mood descriptions and chose 6 seed tracks to use as constant inputs for every run. They cover the valence/energy quadrants (happy and energetic, calm, sad, angry), plus high speechiness and high instrumentalness/acousticness, so a configuration is less likely to look good just because it suits one kind of query.
+
+I also froze the mood translations. Claude's answers vary from call to call (for the same description, tempo moved by as much as 10 BPM), and that is enough to reshuffle borderline tracks in the top 10. I saved the median of five translations per description, so any difference between runs comes from what I changed.
+
+### What I tested
+
+I evaluated several configurations to investigate the tradeoffs between popularity, similarity, and latency. My goal was to recommend more popular songs while limiting the cost in similarity and latency. My assumption, which I haven't tested, is that familiar songs are more likely to land with users.
+
+I compared two rankers. The baseline scores each candidate track on all nine audio features, popularity included. The second ranker removes popularity from that similarity score and adds it back as a separate boost: final score = similarity + weight × popularity. The weight controls how much popularity matters, and a larger weight pushes more popular songs up the list.
+
+I tried weights of 0.05, 0.1, 0.2 and 0.5. Compared with the baseline, the boosted ranker raised average popularity by about 21 points for mood (59.75 to 80.85 at weight 0.5) and about 19 for track (50.67 to 69.65). Within the sweep, each increase in weight added less popularity than the one before, and similarity fell a little (0.986 to 0.961 for mood, 0.992 to 0.983 for track). For track, most of the gain appeared at the smallest weight (50.67 to 63.07), partly because the baseline anchors to the seed track's own popularity and the boosted ranker does not.
+
+I then kept the weight at 0.2 and varied the candidate pool size, which is how many tracks the retrieval stage passes to the ranker. I evaluated pool sizes of 500 (the default), 1,000, 2,000 and 5,000. For track queries, a bigger pool raised popularity more than a bigger weight did (77.62 at pool 5,000 vs 69.65 at weight 0.5), at almost no similarity cost. For mood queries, popularity was tied (80.87 vs 80.85), but the larger pool had better similarity (0.968 vs 0.961). This suggests retrieval was limiting what the ranker could choose from. The cost is latency, though my latency measurements are noisy (see Limitations).
 
 ### Popularity weight sweep (candidate pool 500)
 
@@ -50,6 +79,8 @@ Facts to cover:
 | 0.2 | 77.65 / 0.970 | 68.27 / 0.986 |
 | 0.5 | 80.85 / 0.961 | 69.65 / 0.983 |
 
+*Similarity in the baseline row is not directly comparable with the other rows: the baseline uses nine features and the boosted ranker uses eight.*
+
 ![Popularity vs similarity, weight sweep](docs/images/mlflow-weight-sweep.png)
 
 > TODO (your words): what the tradeoff curve shows (diminishing returns, knee around 0.1–0.2).
@@ -58,14 +89,14 @@ Facts to cover:
 
 | Pool size | Mood: popularity / similarity | Track: popularity / similarity |
 |---|---|---|
-| 500 | 77.65 / 0.970 | 68.27 / 0.986 |
+| 500 (default) | 77.65 / 0.970 | 68.27 / 0.986 |
 | 1000 | 78.60 / 0.969 | 71.45 / 0.985 |
 | 2000 | 79.78 / 0.968 | 73.57 / 0.985 |
 | 5000 | 80.87 / 0.968 | 77.62 / 0.984 |
 
 ![Candidate pool sweep](docs/images/mlflow-pool-sweep.png)
 
-> TODO (your words): the headline finding. A larger retrieval pool raised popularity more than a larger ranking weight did, at almost no similarity cost, which shows retrieval was the bottleneck. Mention the latency tradeoff, and that latency measurements are noisy (see Limitations).
+> TODO (your words): the headline finding. A larger retrieval pool raised popularity more than a larger ranking weight did, at almost no similarity cost, which suggests retrieval was the bottleneck. Mention the latency tradeoff, and that latency measurements are noisy (see Limitations).
 
 ![MLflow run comparison](docs/images/mlflow-compare.png)
 

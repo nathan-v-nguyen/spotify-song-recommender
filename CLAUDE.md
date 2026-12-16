@@ -2,26 +2,21 @@
 
 ## Project Goals
 
-Moodify is a full-stack music recommendation product built on a real ML pipeline: a FastAPI backend that accepts a seed track or natural language mood description and returns 10 personalized song recommendations with explanations, plus an A/B testing framework comparing two ranking strategies (MD5 bucketing, request logging, feedback collection, Streamlit metrics dashboard).
+Moodify is a music recommendation app (FastAPI backend, React frontend) that returns 10 songs for a seed track or a mood description.
 
-**This project's focus is DS/ML, not SWE.** Nathan is a Data Science major recruiting for Data Science, Data Analyst, and Machine Learning internships for Summer 2027 — most of his existing skills already sit in this track. (An earlier direction pursued SWE internships instead and added a React frontend; that frontend stays as a finished, working demo layer, but is no longer being built out further.) Effort now goes into closing specific ML/DS skill gaps identified from current DS/ML/MLE internship postings, in priority order:
+**Current priority (set 2026-12-15): data engineering.** Nathan is targeting data engineering internships for Summer 2027 at consumer entertainment and engagement companies. Build an event pipeline on top of Moodify in `pipeline/`: event schema and instrumentation, simulator, dbt + DuckDB, Airflow, data quality and CI, Kafka, then Spark. **Follow [docs/data_engineering_plan.md](docs/data_engineering_plan.md).**
 
-1. **MLOps / experiment tracking** — instrument the existing A/B pipeline with MLflow or Weights & Biases (run tracking, model versioning, metrics)
-2. **A real RAG / vector database component** — replace or supplement Annoy with a proper vector database (Pinecone or FAISS) and restructure the Claude mood-translation step as an actual RAG pipeline
-3. **A defensible deep learning component** — a learned embedding model (PyTorch) replacing the hand-engineered 9 audio features, so "PyTorch" has a real project behind it
-4. **(Stretch) Airflow orchestration** for the data ingestion/feature pipeline
+**On hold:** the DS/ML roadmap (RAG/vector DB, PyTorch embedding model, remaining MLflow work) and the earlier SWE roadmap (auth, system design write-up). Do not work on them unless Nathan asks.
 
-**Primary audience:** DS / Data Analyst / ML internship recruiters and hiring managers  
-**Definition of done:** A DS/ML portfolio project demonstrating production ML engineering maturity — real experiment tracking, a RAG-based retrieval component, and a real deep-learning component — built on top of the existing A/B-tested recommendation pipeline and demoable via the existing React frontend  
-**Current milestone:** MLOps / experiment tracking (Priority 1 of the list above). See Current Status and Next Steps below
+The React frontend is unfrozen only for what the plan needs: anonymous and session IDs, event sending, and like/dislike buttons. The A/B split and `POST /feedback` are not built yet; do not describe them as working.
 
-**How to help Nathan on this project:** prioritize teaching the underlying DS/ML/MLOps fundamentals while building, not just producing working code. Explain the *why* behind experiment-tracking, RAG/vector-search, and embedding-model patterns as you go — Nathan dislikes "vibe coding" parts he doesn't understand and needs to be able to defend any architectural decision in a technical interview.
+**How to help Nathan on this project:** teach the data engineering concept and its tradeoffs before writing code, then help him break it, read the logs, and explain it back. He writes the dbt SQL and the deduplication logic. He needs to defend every decision in an interview.
 
 ---
 
 ## Architecture Overview
 
-FastAPI backend + PostgreSQL database running in Docker. Annoy index for fast similarity search — candidate for replacement/augmentation by a real vector DB, see Project Goals. Claude API for mood translation and explanation generation, with the mood-translation step a candidate for restructuring into an actual RAG pipeline. A React + TypeScript frontend serves as the product-facing demo UI — feature- and styling-complete, frozen, no further frontend work planned. The Streamlit app remains an internal metrics/demo dashboard.
+FastAPI backend + PostgreSQL database running in Docker. Annoy index for fast similarity search — candidate for replacement/augmentation by a real vector DB, see Project Goals. Claude API for mood translation and explanation generation, with the mood-translation step a candidate for restructuring into an actual RAG pipeline. A React + TypeScript frontend serves as the product-facing demo UI — feature- and styling-complete; changes limited to what the data engineering plan needs. The Streamlit app remains an internal metrics/demo dashboard.
 
 ```
 spotify-song-recommender/
@@ -97,7 +92,7 @@ Planned, not yet created (see Next Steps / ML v2 backlog below):
 | Spotify client | spotipy |
 | Rate limiting | slowapi |
 | Testing | pytest + httpx |
-| Frontend (product UI) | React + Vite + TypeScript, CSS Modules — complete, frozen (no further work planned) |
+| Frontend (product UI) | React + Vite + TypeScript, CSS Modules — complete; only data engineering plan changes |
 | Frontend (legacy dashboard) | Streamlit |
 | Experiment tracking | MLflow 3.16.1 (chosen over W&B: open source, self-hosted, generalist DS association) — Priority 1, live: runs logged to local SQLite (`mlflow.db`) + `mlruns/` artifacts |
 | Vector search / RAG | Pinecone or FAISS — Priority 2, not yet built |
@@ -294,7 +289,9 @@ brew services stop postgresql@15
 - MLOps / experiment tracking (Priority 1) is mostly done: on the corrected eval (frozen mood vectors), `baseline` plus a four-point popularity-weight sweep (0.05 / 0.1 / 0.2 / 0.5) are logged and compared in the MLflow UI, with params, metrics, and artifacts captured (definition of done met; scatter plots of popularity vs similarity available in the compare view). The config object and CLI selection are built (`scripts/run_config.py`). The pool-size sweep (500 / 1000 / 2000 / 5000 at w=0.2) is done and confirmed the retrieval ceiling. Remaining (all optional): a trustworthy latency measurement (untimed warm-up + repeated timings, median) and a rerun of the pool configs, per-query logging, and cleanups (`evaluate_*` slightly exceed the 40-line guideline — relaxed for this script).
 - RAG/vector DB, deep learning component, and Airflow have not yet been started.
 
-**Next steps (current priority, in order):**
+**Next steps:** follow the schedule in `docs/data_engineering_plan.md`.
+
+**Previous DS/ML next steps (on hold as of 2026-12-15):**
 1. MLOps / experiment tracking — finish up: (a) optional: make latency trustworthy — add an untimed warm-up pass and time each query several times (median), then rerun the pool configs, since latency is now the cost axis of the pool-size tradeoff and the current single cold-ish measurements are non-monotonic (track 0.032 / 0.052 / 0.338 / 0.223 s across pools 500 / 1000 / 2000 / 5000); (b) optionally log per-query values to see which query drives each metric. Tracking belongs in offline scripts, not the live request path
 2. RAG / vector database — replace or supplement Annoy with a proper vector database (Pinecone or FAISS); restructure the Claude mood-translation step (`app/mood.py`) as an actual retrieval-augmented pipeline
 3. Deep learning component — a learned embedding model (PyTorch) replacing the hand-engineered 9 audio features, giving a real project behind "PyTorch" rather than a listed-but-unproven skill
