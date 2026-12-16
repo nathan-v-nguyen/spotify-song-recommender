@@ -19,11 +19,11 @@
 
 > **On hold as of 2026-12-15.** The current plan is `docs/data_engineering_plan.md`. Kept for reference.
 
-**This project has pivoted twice. This section describes the current (second) pivot, which supersedes the first.**
+**This section covers the first two pivots. Both were superseded on 2026-12-15 by the third, data engineering.**
 
 **Pivot 1 (historical):** the ML/recommendation core (retrieval + ranking pipeline, mood translation, A/B bucketing, Streamlit dashboard) was declared functionally done, and the project turned toward becoming a SWE portfolio piece — a React frontend, JWT auth, testing/CI-CD, and a system design write-up, on the reasoning that Nathan's actual strengths pointed toward SWE roles over ML/DS. That work is documented in **Part 3 (Sections 24–28)** below. Of that work, only the **React frontend was actually built** (Section 24) — auth, testing/CI-CD, and the system design write-up were never implemented.
 
-**Pivot 2 (current):** Nathan's actual recruiting goal is Data Science, Data Analyst, and Machine Learning internships for Summer 2027 — most of his existing skills already sit in this track. A gap analysis against current DS/ML/MLE internship postings surfaced specific, concrete gaps: no MLOps/experiment-tracking tooling, no RAG/vector-database work, no applied deep learning project despite PyTorch being listed as a skill. **The project is now oriented back toward DS/ML**, closing those gaps on top of the existing ML core, in this order:
+**Pivot 2 (on hold):** the recruiting goal became Data Science, Data Analyst, and Machine Learning internships for Summer 2027, since most of Nathan's existing skills sat in that track. A gap analysis against current DS/ML/MLE internship postings surfaced specific, concrete gaps: no MLOps/experiment-tracking tooling, no RAG/vector-database work, no applied deep learning project despite PyTorch being listed as a skill. The plan was to close those gaps on top of the existing ML core, in this order (only the first was built):
 
 1. **MLOps / experiment tracking** — instrument the existing A/B pipeline with MLflow or Weights & Biases.
 2. **RAG / vector database** — replace or supplement Annoy with a proper vector database (Pinecone or FAISS); restructure Claude mood-translation as an actual RAG pipeline.
@@ -32,7 +32,7 @@
 
 Detailed requirements for each are in **Part 4 (Sections 29–32)** at the end of this document.
 
-**What this means for the rest of this document:** Sections 1–23 (the ML core) remain accurate as a technical reference. **Part 3 (Sections 24–28) is now historical** — read Section 24 (React frontend) as an accurate record of what was built and is being kept; read Sections 25–28 (auth, testing/CI-CD, system design write-up, real-time stretch) as abandoned plans, not work in progress. Anywhere the rest of this document frames the audience, success metrics, or "not in scope" list around SWE recruiting, **Part 4 and this section take precedence.**
+**What this means for the rest of this document:** Sections 1–23 (the ML core) remain accurate as a technical reference. **Part 3 (Sections 24–28) is now historical** — read Section 24 (React frontend) as an accurate record of what was built and is being kept; read Sections 25–28 (auth, testing/CI-CD, system design write-up, real-time stretch) as abandoned plans, not work in progress. Anywhere the rest of this document frames the audience, success metrics, or "not in scope" list around SWE recruiting, **`docs/data_engineering_plan.md` takes precedence.**
 
 ---
 
@@ -40,32 +40,32 @@ Detailed requirements for each are in **Part 4 (Sections 29–32)** at the end o
 
 ### What is this?
 
-A production-grade music recommendation API that accepts either a seed track or a natural language mood description and returns 10 personalized song recommendations — each with a plain English explanation of why it fits.
+A music recommendation app that accepts either a seed track or a natural language mood description and returns 10 songs, with a plain English explanation of each one for mood searches. It is the event source for a data engineering pipeline being built in `pipeline/`.
 
-The system runs a live A/B experiment comparing two ranking strategies, logs every request, collects user feedback, and exposes real-time experiment metrics. Everything is containerized, tested, and deployed.
+Today it logs every request to PostgreSQL and runs in Docker. It does not yet run a live A/B split, collect feedback, have tests, or run on a public URL. The pipeline (events, simulator, dbt, Airflow, data quality, Kafka, Spark) is specified in `docs/data_engineering_plan.md`, not here.
 
 ### What problem does it solve?
 
 **For users:** Existing music discovery tools require you to already know what you want. You can't tell Spotify "I want something for a late night drive feeling nostalgic" and get back music that actually fits that feeling. This system bridges natural language and audio features using an LLM.
 
-**For Nathan's career:** Demonstrates production ML engineering skills to DS/ML/Data Analyst internship hiring managers — specifically real experiment tracking, a RAG/vector-search component, an applied deep learning component, and the ability to reason about and defend the existing A/B-tested recommendation pipeline. The React frontend (built during an earlier SWE-focused pivot, see Section 0) is a demo layer, not the pitch itself.
+**For Nathan's career:** Demonstrates data engineering skills to internship hiring managers at consumer entertainment and engagement companies and startups: event design, SQL modeling, orchestration, data quality, and streaming, on top of a product that produces the events. The recommender, its MLflow evaluation, and the React frontend are supporting context, not the pitch.
 
 ### Who is it for?
 
 | User | What they do with it |
 |---|---|
-| DS/ML/Data Analyst internship recruiters | View the live demo, read the README, assess ML engineering maturity — experimentation rigor, not just a working model |
-| DS/ML hiring managers | Evaluate experiment tracking, retrieval/RAG design, applied deep learning work, and whether Nathan can explain his own architecture |
-| Nathan (builder) | Close specific DS/ML skill gaps — MLOps tracking, RAG/vector DB, deep learning, orchestration — by building them, not by having them built for him |
-| General users | Type a mood, get song recommendations, rate them |
+| Data engineering internship recruiters | Read the README and see what the pipeline does and what it measured |
+| Data engineering hiring managers | Evaluate event design, data models, orchestration, and failure handling, and whether Nathan can explain each choice |
+| Nathan (builder) | Learn dbt, Airflow, Kafka, and Spark by building with them, not by having them built for him |
+| General users | Type a mood, get song recommendations, rate them (rating not built yet) |
 
 ### Jobs to be done
 
 - **As a user**, I want to describe how I'm feeling in plain English and get songs that match that feeling, so I don't have to know the technical name for what I want.
 - **As a user**, I want to understand why each song was recommended, so I can trust the system.
 - **As a user**, I want to rate recommendations so the system can learn what works.
-- **As a recruiter**, I want to see a live demo and a clean README so I can evaluate the project's ML engineering maturity in under 5 minutes.
-- **As a hiring manager**, I want to see real experiment tracking, a retrieval design I can ask about, and evidence of applied deep learning, not just a listed skill.
+- **As a recruiter**, I want a clean README so I can understand the pipeline and its results in under 5 minutes.
+- **As a hiring manager**, I want to see tested data models, a pipeline that survives reruns and failures, and tradeoffs I can ask about, not just a list of tools.
 
 ---
 
@@ -113,7 +113,7 @@ The system runs a live A/B experiment comparing two ranking strategies, logs eve
 |---|---|---|
 | Seed track recommendation | ✅ Done | POST /recommend/track accepts a Spotify track ID and returns 10 similar tracks |
 | Mood recommendation | ✅ Done | POST /recommend/mood accepts a natural language string and returns 10 tracks via Claude translation |
-| Health check | ✅ Done | GET /health returns {"status": "ok"} with no auth required |
+| Health check | ✅ Done | GET /health returns {"status": "ok", "db": "connected"} with no auth required |
 | API key auth | ✅ Done | All write endpoints reject requests missing a valid X-API-Key header with 401 |
 | Docker | ✅ Done | Entire app (API + PostgreSQL) starts with a single `docker compose up` command |
 | Database | ✅ Done | tracks and recommendation_logs tables exist and are populated before any request can succeed |
@@ -122,7 +122,7 @@ The system runs a live A/B experiment comparing two ranking strategies, logs eve
 
 | Feature | Status | Requirement |
 |---|---|---|
-| Explainability | ✅ Done | Every recommendation includes a one-sentence Claude-generated explanation of why it fits |
+| Explainability | ✅ Done | Every mood recommendation includes a one-sentence Claude-generated explanation of why it fits; track recommendations return null |
 | Rate limiting | ✅ Done | Max 10 requests per minute per IP; exceeding returns 429 with a clear error message |
 | Request logging | ✅ Done | Every request writes to recommendation_logs with group, strategy, input, and output |
 | Input validation | ✅ Done | All endpoints return 422 with a meaningful message on malformed input, never 500 |
@@ -131,7 +131,7 @@ The system runs a live A/B experiment comparing two ranking strategies, logs eve
 
 ### v2 — experiment infrastructure (backlog — not currently prioritized)
 
-The ML/recommendation core is considered functionally done. These items are technically incomplete but are **not being actively pursued** — see Section 0. They're left here as an accurate backlog, not a plan.
+The ML/recommendation core is considered functionally done. These items are technically incomplete but are **not being actively pursued** — see Section 0. They're left here as an accurate backlog, not a plan. **Exception:** a live A/B split and `POST /feedback` are now scheduled in `docs/data_engineering_plan.md`, with a different design (assignment by hashed anonymous ID, popularity-boost `ranker_b` as variant B).
 
 | Feature | Status | Requirement |
 |---|---|---|
@@ -141,7 +141,7 @@ The ML/recommendation core is considered functionally done. These items are tech
 | Experiment results | ⬜ Not started | GET /experiments/results returns per-strategy metrics and statistical significance flag |
 | Cold start handling | ⬜ Not started | System returns valid recommendations even when user has no prior request history |
 
-**Test suite and CI pipeline are no longer "ML v2" items — they've moved to Part 3 (Section 26) as a top-level SWE priority**, scoped to the whole app (backend + frontend + auth), not just the recommendation endpoints.
+**The test suite and CI are scheduled in `docs/data_engineering_plan.md`** (pytest and dbt build in GitHub Actions). Section 26 is the abandoned earlier version.
 
 ### Later — polish and deployment
 
@@ -151,7 +151,7 @@ The ML/recommendation core is considered functionally done. These items are tech
 |---|---|---|
 | Streamlit frontend | ✅ Done (superseded as primary UI) | Single-page demo (Moodify) with mood/track toggle, song cards with similarity bars and Claude explanations, hover-reveal Spotify links. Track mode uses a song-name search box → dropdown of matches → Find Music, backed by GET /search/tracks. Runs with `streamlit run frontend/app.py`. Kept as an internal metrics dashboard going forward, not the product-facing UI. |
 | Track search / autocomplete | ✅ Done | GET /search/tracks matches a song name against track name or artist (ILIKE, popularity-ordered, top 10) so users pick their favorite song by name instead of pasting a Spotify ID |
-| Render deployment | 🟡 In progress | Repo prepped: render.yaml (API + Postgres), Dockerfile honors $PORT, database.py handles Render's postgres:// scheme, models/ artifacts committed, frontend reads API_BASE/API_KEY from secrets. Remaining: provision on Render, seed prod DB, set secrets, deploy frontend to Streamlit Cloud. See Section 21 runbook. |
+| Render deployment | 🟡 In progress | Repo prepped: render.yaml (API + Postgres), Dockerfile honors $PORT, database.py handles Render's postgres:// scheme, models/ artifacts committed, frontend reads API_BASE/API_KEY from secrets. Remaining: provision on Render, seed prod DB, set secrets, redeploy the Streamlit frontend (its earlier Community Cloud deployment expired). See Section 21 runbook. |
 | Catalog stats | ⬜ Not started | GET /catalog/stats returns total track count and audio feature distributions |
 | Mood history | ⬜ Not started | Track mood inputs per API key over time; surface patterns back to user |
 
@@ -164,7 +164,7 @@ The ML/recommendation core is considered functionally done. These items are tech
 | Real-time model retraining | Models trained offline; online learning is out of scope — the "real-time" stretch goal (Section 28) is about concurrency/systems engineering, not ML |
 | Payments or subscriptions | Not relevant to portfolio goals |
 | Multi-tenancy | Single-tenant system is sufficient |
-| Further ranking model work (Strategy B tuning, deeper A/B statistical infra) | Not scheduled ahead of the Part 4 DS/ML roadmap (MLOps tracking, RAG/vector DB, deep learning, Airflow) — may be revisited after |
+| Further ranking model work (Strategy B tuning, deeper A/B statistical infra) | Not part of `docs/data_engineering_plan.md`; may be revisited after |
 
 Note: streaming responses are no longer categorically out of scope — see the real-time stretch goal in Section 28.
 
@@ -177,8 +177,8 @@ Note: streaming responses are no longer categorically out of scope — see the r
 | Metric | Target | Notes |
 |---|---|---|
 | Recommendation response time | Under 2 seconds end-to-end | Includes Claude API call for mood translation and explanations |
-| Annoy index search | Under 100ms | For 500 candidate retrieval from 5,000 track catalog |
-| Health check response | Under 100ms | No database call required |
+| Annoy index search | Under 100ms | For 500 candidate retrieval from the 89,740-track catalog |
+| Health check response | Under 100ms | Runs one `SELECT 1` to check the database |
 | Database write (log) | Non-blocking | Log after response is returned, not before |
 
 ### Reliability requirements
@@ -187,7 +187,7 @@ Note: streaming responses are no longer categorically out of scope — see the r
 - All Claude API calls wrapped in try/except with sensible fallback behavior
 - If Claude returns malformed JSON for mood translation, fall back to neutral audio feature values
 - If Claude fails to generate an explanation, return the track with explanation field set to null — do not fail the whole request
-- Database connection failures must return 503 with a clear error message
+- Database connection failures must return 503 with a clear error message — **not implemented**, see Section 23
 
 ### Code quality requirements
 
@@ -198,14 +198,15 @@ These are non-negotiable given Nathan's stated priority:
 - No function longer than 40 lines — split into smaller functions if needed
 - No raw SQL strings — SQLAlchemy ORM only
 - No hardcoded secrets anywhere in the codebase — all from environment variables
-- All API errors return JSON with a consistent shape: `{"error": "message", "code": 422}`
+- All API errors return JSON with a consistent shape: `{"error": "message", "code": 422}` — **only partly met**, see Section 23
 - Every endpoint has a corresponding pytest test
 - Test coverage must cover happy path and at least one failure case per endpoint
 - No commented-out code committed to main
 
 ### Security requirements
 
-- API keys stored hashed in the database, not plaintext
+- API keys should be stored hashed. **Known gap:** they are stored in plaintext, and `app/auth.py` compares the header to the stored value directly. A salted hash such as bcrypt would not work here, because each hash differs and the key could not be looked up by value; the usual fix for long random keys is an unsalted SHA-256 digest in an indexed column
+- API keys never reach the client. **Known gap:** the React app sends a dev key from `VITE_API_KEY`, acceptable for local use only
 - `.env` file never committed — `.gitignore` enforced
 - Rate limiting on all endpoints to prevent abuse
 - Input validation on all user-supplied strings before passing to Claude
@@ -237,6 +238,8 @@ Because "it works on my machine" is not a portfolio. Docker means any recruiter,
 
 ## 6. API Contract
 
+> Live today: `/health`, `/search/tracks`, `/recommend/track`, `/recommend/mood`. The other endpoints below are designs, not code. Error bodies shown here are the target shape; Section 23 lists what the code returns.
+
 ### Authentication
 All write endpoints require header: `X-API-Key: <key>`  
 Missing or invalid key returns: `{"error": "Invalid or missing API key", "code": 401}`
@@ -251,8 +254,9 @@ Exceeded limit returns: `{"error": "Rate limit exceeded. Try again in 60 seconds
 No auth required.  
 Response 200:
 ```json
-{"status": "ok", "catalog_size": 4823, "index_loaded": true}
+{"status": "ok", "db": "connected"}
 ```
+If the database is unreachable it still returns 200, with `{"status": "degraded", "db": "unreachable"}`.
 
 #### GET /search/tracks
 No auth required. Rate limited to 30 requests per minute per IP.  
@@ -297,6 +301,7 @@ Response 200:
   "log_id": 142
 }
 ```
+`explanation` is always null for this endpoint.  
 Error 404 if spotify_id not in catalog.
 
 #### POST /recommend/mood
@@ -349,7 +354,7 @@ Auth required.
 Response 200:
 ```json
 {
-  "total_tracks": 4823,
+  "total_tracks": 89740,
   "feature_distributions": {
     "energy": {"mean": 0.63, "std": 0.21},
     "valence": {"mean": 0.49, "std": 0.24}
@@ -429,15 +434,16 @@ The full project is not done until:
 
 ## 9. Success Metrics
 
-This is a portfolio project for DS/ML/Data Analyst internship recruiting (see Section 0), so success is defined by career outcomes and interview-defensibility, not raw model performance alone.
+This is a portfolio project for data engineering internship recruiting, so success is defined by career outcomes, interview-defensibility, and a pipeline that demonstrably works.
 
 | Metric | Target |
 |---|---|
-| Recruiter response rate | At least 1 DS/ML/Data Analyst internship interview request directly attributable to this project |
-| Architecture defensibility | Nathan can confidently explain any decision — retrieval design, experiment tracking, the embedding model — in a technical interview, not just that it works |
-| Time to explain in interview | Can walk through the full ML architecture, including the RAG and deep learning components, in under 10 minutes |
+| Recruiter response rate | At least 1 data engineering internship interview request directly attributable to this project |
+| Architecture defensibility | Nathan can confidently explain any decision — event schema, deduplication, partitioning, orchestration — in a technical interview, not just that it works |
+| Time to explain in interview | Can walk through the path from a click to a modeled table in under 10 minutes |
+| Pipeline correctness | The "Done when" checks in `docs/data_engineering_plan.md` pass, with measured numbers |
 | Demo reliability | Zero crashes during a live demo |
-| Code review readiness | Any DS/ML hiring manager can read any file and understand it without asking questions |
+| Code review readiness | Any data engineering hiring manager can read any file and understand it without asking questions |
 | GitHub stars | 10+ stars within first month of publishing |
 
 ---
@@ -446,7 +452,6 @@ This is a portfolio project for DS/ML/Data Analyst internship recruiting (see Se
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Spotify API rate limits block catalog seeding | Medium | High | Seed in batches with exponential backoff; cache results locally |
 | Claude API latency pushes response over 2s | Medium | Medium | Batch all 10 explanations in one API call; set timeout and return null explanation on failure |
 | Annoy index not loading on Render free tier (memory) | Low | High | Test memory usage locally; use smaller catalog if needed; document minimum memory requirement |
 | docker compose works locally but fails on Render | Medium | High | Test Render deployment early — do not leave deployment to the last step |
@@ -479,8 +484,8 @@ This is a portfolio project for DS/ML/Data Analyst internship recruiting (see Se
 | Ranking model — A | numpy (cosine similarity) | 1.26.x | No model needed; pure vector math; Strategy A is the baseline |
 | Ranking model — B | LightGBM | 4.3.x | **NOT built / not in requirements.txt — ML v2 backlog.** Intended choice: replaces sklearn GBR; 10-50x faster training; used in production ranking at Meta/TikTok/Google; sklearn-compatible API means near-zero migration cost |
 | Model serialization | joblib | 1.4.x | Standard for sklearn-compatible models; LightGBM supports `joblib.dump()` |
-| LLM | Anthropic SDK | 0.28.x | `claude-sonnet-4-20250514`; structured JSON output; clean Python SDK |
-| Spotify client | spotipy | 2.23.x | Official Spotify Web API wrapper; handles OAuth client credentials flow |
+| LLM | Anthropic SDK | 0.89.x | `claude-haiku-4-5-20251001` (mood) and `claude-sonnet-5-5` (explanations); structured JSON output; clean Python SDK |
+| Spotify client | spotipy | 2.26.x | In requirements.txt but unused: the catalog comes from a Kaggle CSV |
 | Rate limiting | slowapi | 0.1.9 | Wraps `limits` library; decorator-based; IP extraction works correctly behind Render's reverse proxy |
 | Auth middleware | Custom (FastAPI dependency) | — | Simple API key lookup against `api_keys` table; no third-party auth library needed at this scale |
 | Environment config | python-dotenv | 1.0.x | Loads `.env` file; standard pattern; never hardcode secrets |
@@ -489,16 +494,16 @@ This is a portfolio project for DS/ML/Data Analyst internship recruiting (see Se
 | Testing | pytest | 8.x | Industry standard; fixture-based; integrates with httpx for async FastAPI testing |
 | HTTP test client | httpx | 0.27.x | Required for async FastAPI `TestClient`; same API as `requests` |
 | Frontend (legacy dashboard) | Streamlit | 1.35.x | Python-only; kept as an internal metrics/demo dashboard, no longer the product-facing UI |
-| Frontend (product UI) | React | 18.x | Real component-based UI, built during the earlier SWE-focused pivot (Section 0); complete and frozen, kept as the demo layer |
+| Frontend (product UI) | React | 18.x | Real component-based UI, built during the earlier SWE-focused pivot (Section 0); complete, changed only for what the data engineering plan needs |
 | Frontend tooling | Vite | 5.x | Fast dev server and build |
 | Frontend HTTP client | fetch | — | Talks to the FastAPI backend |
-| Experiment tracking | MLflow or Weights & Biases | — | **Not built — Part 4 Priority 1.** Instruments the existing A/B pipeline with run tracking, model versioning, and metrics |
-| Vector search / RAG | Pinecone or FAISS | — | **Not built — Part 4 Priority 2.** Replaces/augments Annoy; restructures mood translation as an actual RAG pipeline |
-| Deep learning | PyTorch | — | **Not built — Part 4 Priority 3.** Learned embedding model replacing the hand-engineered audio features |
-| Orchestration | Airflow | — | **Not built — Part 4 stretch.** Orchestrates the data ingestion/feature pipeline |
+| Experiment tracking | MLflow | 3.16.1 | Built (Section 29). Logs offline evaluation runs: parameters, metrics, artifacts |
+| Vector search / RAG | Pinecone or FAISS | — | **Not built, on hold (Part 4).** Replaces/augments Annoy; restructures mood translation as an actual RAG pipeline |
+| Deep learning | PyTorch | — | **Not built, on hold (Part 4).** Learned embedding model replacing the hand-engineered audio features |
+| Data pipeline | dbt, DuckDB, Airflow, Kafka, MinIO, Spark | — | **Not built — current priority.** Lives in `pipeline/` with its own dependencies; see `docs/data_engineering_plan.md` |
 | Deployment | Render | — | Docker-native; free web service + PostgreSQL (90-day free then $7/mo); recruiter-friendly live URL |
 
-**Dropped (see Section 0):** JWT auth (PyJWT + passlib/bcrypt), GitHub Actions CI/CD. These were part of the abandoned SWE-focused pivot and were never implemented — no code depends on them.
+**Dropped (see Section 0):** JWT auth (PyJWT + passlib/bcrypt), part of the abandoned SWE-focused pivot and never implemented. GitHub Actions CI was dropped with it but is back in scope through `docs/data_engineering_plan.md`.
 
 ---
 
@@ -507,7 +512,7 @@ This is a portfolio project for DS/ML/Data Analyst internship recruiting (see Se
 The system has three runtime environments:
 
 ```
-LOCAL DEV                  DOCKER (prod-parity)           RENDER (deployed)
+LOCAL DEV                  DOCKER (prod-parity)           RENDER (not provisioned)
 ─────────────────────      ──────────────────────────     ──────────────────────
 .env (secrets)             docker-compose.yml             render.yaml
 python scripts/            ┌─────────────────────┐        ┌─────────────────┐
@@ -525,7 +530,8 @@ models/ (local files)      │  port 8000          │        │  port 8000    
 
 ### External Services (called at runtime)
 - **Anthropic API** — mood translation and explanation generation; called on every `/recommend/mood` request
-- **Spotify Web API** — called only during offline seeding (`scripts/seed_catalog.py`); not called at request time
+
+The Spotify Web API is not called anywhere. The catalog is seeded from a Kaggle CSV, because Spotify deprecated its audio-features endpoint in 2024.
 
 ---
 
@@ -594,7 +600,7 @@ main.py              ← route definitions, mounts all routers, calls Base.metad
 
 3. mood.py — translate mood to audio features
    ├── Build system + user prompt (see Section 17 for exact prompts)
-   ├── POST to Anthropic API (claude-sonnet-4-20250514)
+   ├── POST to Anthropic API (claude-haiku-4-5-20251001)
    ├── Parse JSON response → dict of 8 audio feature floats
    └── On failure (bad JSON, timeout): return neutral fallback values
          {energy: 0.5, valence: 0.5, danceability: 0.5, tempo: 120.0,
@@ -661,6 +667,7 @@ CREATE TABLE tracks (
     instrumentalness FLOAT,
     loudness         FLOAT,
     speechiness      FLOAT,
+    popularity       INTEGER,          -- 0-100, Spotify popularity score
     created_at       TIMESTAMP DEFAULT NOW()
 );
 CREATE INDEX ix_tracks_spotify_id ON tracks (spotify_id);
@@ -703,7 +710,7 @@ CREATE INDEX ix_api_keys_key ON api_keys (key);
 ```
 
 **Schema notes:**
-- `api_keys.key` stores the key hashed with `bcrypt` — never plaintext
+- `api_keys.key` stores the key in plaintext — a known gap, see Section 4
 - `recommendation_logs.recommendations` stores JSON as a VARCHAR string; parse with `json.loads()` at read time — avoids PostgreSQL JSON column complexity for a portfolio project
 - All foreign keys are enforced at the database level, not just the ORM level
 
@@ -711,30 +718,25 @@ CREATE INDEX ix_api_keys_key ON api_keys (key);
 
 ## 16. Offline Pipeline — Setup Scripts
 
-Two scripts must be run once before the API can serve any requests. Both are idempotent.
+Two scripts must be run once before the API can serve any requests. Both are safe to rerun: seeding skips tracks already in the table, and the index build overwrites its output files.
 
 ### scripts/seed_catalog.py
 
-Purpose: populate the `tracks` table with real Spotify audio features.
+Purpose: populate the `tracks` table from a Kaggle dataset of Spotify audio features. Spotify deprecated its own audio-features endpoint in 2024, so the script makes no API calls.
 
 ```
 Algorithm:
-1. Authenticate with Spotify Web API using client credentials flow (spotipy)
-2. For each genre in seed_genres list (20+ genres covering energy/valence space):
-   a. Call search API: query="genre:{genre}", type="track", limit=50
-   b. Extract track IDs from results
-3. Batch track IDs into groups of 100 (Spotify audio features endpoint limit)
-4. For each batch: call audio_features(batch) → list of feature dicts
-5. For each track with complete features (no None values):
-   a. UPSERT into tracks table using spotify_id as conflict key
-6. Exponential backoff on 429 responses from Spotify API
-7. Log progress every 100 tracks
+1. Read data/dataset.csv with pandas (gitignored, downloaded by hand)
+2. Keep 13 columns: track ID, name, artists, album, popularity, and the 8 audio features
+3. Drop rows with any missing value, then drop duplicate track IDs
+4. Load the spotify_ids already in the tracks table and skip them
+5. Insert the rest through the ORM, logging progress every 100 tracks
+6. Commit once at the end, so a failure partway through inserts nothing
 
-Target: 2,000–5,000 tracks covering all corners of the audio feature space
-Seed genres: pop, rock, hip-hop, jazz, classical, electronic, r&b, country,
-             metal, indie, lo-fi, ambient, soul, funk, punk, reggae,
-             blues, folk, disco, latin
+Result: 89,740 tracks
 ```
+
+Rerunning adds new tracks but does not update existing ones.
 
 ### scripts/build_index.py
 
@@ -771,7 +773,7 @@ Output files (in models/):
 Note: must re-run whenever new tracks are added to the DB
 ```
 
-### scripts/train_ranker_b.py (Strategy B only)
+### scripts/train_ranker_b.py (Strategy B only — not built, on hold)
 
 Purpose: train and save the LightGBM ranking model.
 
@@ -798,7 +800,7 @@ Note: at MVP, can seed with synthetic training data generated from Claude
 
 ### Mood Translation (mood.py)
 
-**Model:** `claude-sonnet-4-20250514`  
+**Model:** `claude-haiku-4-5-20251001`  
 **Call pattern:** one call per `/recommend/mood` request  
 **Timeout:** 5 seconds — if exceeded, return neutral fallback
 
@@ -834,8 +836,8 @@ NEUTRAL_FEATURES = {
 
 ### Explanation Generation (explainer.py)
 
-**Model:** `claude-sonnet-4-20250514`  
-**Call pattern:** one call per recommendation request (batches all 10 tracks)  
+**Model:** `claude-sonnet-5-5` (replaced Sonnet 4 on 2026-12-15; that model was retired on 2026-06-15, so every explanation had been silently null)  
+**Call pattern:** one call per mood request (batches all returned tracks)  
 **Timeout:** 8 seconds — on failure, set `explanation: null` for all tracks, do not fail the request
 
 ```python
@@ -858,6 +860,8 @@ Songs:
 ---
 
 ## 18. A/B Testing Framework Design
+
+> **Original design, never built.** `docs/data_engineering_plan.md` replaces it: variants are assigned by hashed anonymous ID, and variant B is the popularity-boost `ranker_b` at weight 0.2 and pool size 500, not a LightGBM model.
 
 ### Assignment Algorithm
 
@@ -997,6 +1001,8 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ## 20. CI/CD Pipeline
 
+> **Not built.** `.github/workflows/` is empty and both test files are empty. CI is now scheduled in `docs/data_engineering_plan.md`, where it also runs `dbt build`. The design below covers the app's half; Spotify secrets are not needed.
+
 ### GitHub Actions — .github/workflows/ci.yml
 
 ```
@@ -1038,6 +1044,8 @@ Jobs:
 
 ## 21. Render Deployment Architecture
 
+> **Nothing is deployed.** The Render services were never provisioned, and the Streamlit Community Cloud app has expired. This section is a runbook for if that changes.
+
 ### Services
 
 | Service | Platform | Plan | Notes |
@@ -1048,7 +1056,7 @@ Jobs:
 
 ### render.yaml (Infrastructure as Code)
 
-The committed `render.yaml` provisions the API + Postgres. Only secrets the API needs **at runtime** are `DATABASE_URL` (auto) and `ANTHROPIC_API_KEY` (manual). Spotify credentials are NOT needed at runtime — they're only used by `scripts/seed_catalog.py`, which is run locally during seeding.
+The committed `render.yaml` provisions the API + Postgres. Only secrets the API needs **at runtime** are `DATABASE_URL` (auto) and `ANTHROPIC_API_KEY` (manual). Spotify credentials are not needed at all: seeding reads a local Kaggle CSV.
 
 ```yaml
 services:
@@ -1117,31 +1125,39 @@ databases:
 
 ## 22. Feature Vector Specification
 
-The 8-dimensional audio feature vector is the fundamental unit of the ML system. This spec defines normalization so that the index build step, the retrieval step, and the ranking step all treat features identically.
+Every track and every query is a 9-number vector: 8 audio features plus popularity. The index build, retrieval, and ranking must all scale it the same way, so they share one fitted scaler.
 
-| Feature | Raw Range | Normalization | Normalized Range | Notes |
-|---|---|---|---|---|
-| energy | 0.0–1.0 | none | 0.0–1.0 | already normalized |
-| valence | 0.0–1.0 | none | 0.0–1.0 | already normalized |
-| danceability | 0.0–1.0 | none | 0.0–1.0 | already normalized |
-| acousticness | 0.0–1.0 | none | 0.0–1.0 | already normalized |
-| instrumentalness | 0.0–1.0 | none | 0.0–1.0 | already normalized |
-| speechiness | 0.0–1.0 | none | 0.0–1.0 | already normalized |
-| tempo | 60–200 BPM | divide by 200.0 | 0.3–1.0 | prevents BPM from dominating distance metric |
-| loudness | -60 to 0 dB | (loudness + 60) / 60.0 | 0.0–1.0 | maps to [0,1]; louder = higher value |
+**Order is fixed:** `[energy, valence, danceability, tempo, acousticness, instrumentalness, loudness, speechiness, popularity]`
 
-**Feature vector order is fixed:** `[energy, valence, danceability, tempo_norm, acousticness, instrumentalness, loudness_norm, speechiness]`
+**Normalization:** scikit-learn's `MinMaxScaler`, fitted on the whole catalog by `scripts/build_index.py` and saved to `models/scaler.pkl`. Each feature becomes `(value - min) / (max - min)`, using the catalog's own min and max. No feature has a hand-written formula.
 
-This order must be identical in:
-- `scripts/build_index.py` (when adding items to Annoy)
-- `app/recommender.py` (when building query vector)
-- `app/ranker.py` (when computing cosine similarity or LightGBM features)
+| Position | Feature | Fitted min | Fitted max |
+|---|---|---|---|
+| 0 | energy | 0.0 | 1.0 |
+| 1 | valence | 0.0 | 0.995 |
+| 2 | danceability | 0.0 | 0.985 |
+| 3 | tempo (BPM) | 0.0 | 243.372 |
+| 4 | acousticness | 0.0 | 0.996 |
+| 5 | instrumentalness | 0.0 | 1.0 |
+| 6 | loudness (dB) | -49.531 | 4.532 |
+| 7 | speechiness | 0.0 | 0.965 |
+| 8 | popularity | 0 | 100 |
+
+These bounds come from the committed `scaler.pkl`. Rebuilding the index on a different catalog changes them, so the scaler and the index must always be replaced together.
+
+**Where the order is written down** (all must match):
+- `scripts/build_index.py`, `load_tracks()` — the order the index is built in
+- `app/recommender.py`, `track_to_vector()` — used by retrieval and both rankers
+- `app/mood.py` — the live mood flow takes the 8 features in the key order of Claude's JSON, then `main.py` appends popularity (75). Nothing enforces that order, so a reordered reply would scramble the vector
+- `scripts/eval_queries.py`, `FEATURE_ORDER` — the 8 audio features, used by the offline evaluation
+
+**Popularity in ranking:** `ranker_a` (live) includes it in the cosine similarity. `ranker_b` (offline only) drops position 8 after scaling, computes cosine similarity on the first 8, and adds popularity back as a weighted boost.
 
 ---
 
 ## 23. Error Handling Contract
 
-All API errors return this shape — no exceptions:
+**Target, not fully implemented.** All API errors should return this shape:
 ```json
 {"error": "human-readable message", "code": 422}
 ```
@@ -1160,6 +1176,17 @@ All API errors return this shape — no exceptions:
 | Database unreachable | 503 | "Database unavailable. Try again later." |
 | Unhandled exception (catch-all) | 500 | "An unexpected error occurred" |
 
+**What the code returns today:**
+
+| Scenario | Actual response |
+|---|---|
+| Missing or invalid X-API-Key | 401, `{"detail": "Invalid or missing API key"}` |
+| spotify_id not in catalog | 404, `{"detail": {"error": "Track not found in catalog", "code": 404}}` |
+| Validation failure | 422, FastAPI's default `{"detail": [...]}` |
+| Rate limit exceeded | 429, slowapi's default `{"error": "Rate limit exceeded: ..."}`, with no `code` |
+| Database unreachable | 500 from the catch-all; no 503 exists. `/health` returns 200 with `"status": "degraded"` |
+| Unhandled exception | 500, in the target shape |
+
 The catch-all 500 handler must be registered in `main.py` using FastAPI's `@app.exception_handler(Exception)` — this ensures raw Python exceptions never reach the user as unformatted 500s.
 
 ---
@@ -1168,7 +1195,7 @@ The catch-all 500 handler must be registered in `main.py` using FastAPI's `@app.
 
 # Part 3: SWE Product Roadmap (Historical — Superseded, See Section 0)
 
-**This part is no longer current.** It documents the first pivot, toward SWE internship recruiting. Of the five items below, only **Section 24 (React frontend) was actually built** — it's kept as the demo layer for the current DS/ML-focused project. **Sections 25–28 (auth, testing/CI-CD, system design write-up, real-time stretch) were never implemented and are not planned** — left here as a record of what was considered at the time, not a roadmap. The current roadmap is **Part 4 (Sections 29–32)**.
+**This part is no longer current.** It documents the first pivot, toward SWE internship recruiting. Of the five items below, only **Section 24 (React frontend) was actually built** — it's kept as the app's frontend. **Sections 25–28 (auth, testing/CI-CD, system design write-up, real-time stretch) were never implemented and are not planned** — left here as a record of what was considered at the time, not a roadmap. The current roadmap is `docs/data_engineering_plan.md`.
 
 ---
 
@@ -1200,7 +1227,7 @@ Understand the manual loading/error/success state machine by hand before reachin
 
 ### Pages / components
 - ~~Mood/track search (rebuild of the current Streamlit flow: SearchBar, SongCard list, ExplanationText)~~ — **done**: `Heading`, `ModeToggle`, `SearchForm` (with autocomplete), `ResultsList`, `SongCard`
-- ~~Recommendation results (song title/artist, similarity score, Claude explanation)~~ — **done**; feedback buttons still pending `POST /feedback`, which is in the ML v2 backlog
+- ~~Recommendation results (song title/artist, similarity score, Claude explanation)~~ — **done**; feedback buttons still pending `POST /feedback`, scheduled in `docs/data_engineering_plan.md`
 - Login / sign up — pending Section 25
 - History page — past recommendations tied to the logged-in user — pending Section 25
 - Nav bar reflecting auth state — pending Section 25

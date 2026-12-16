@@ -154,6 +154,12 @@ mlflow ui                                         # then open http://localhost:5
 
 ## Roadmap (planned, not built)
 
-- Vector database / RAG: replace or supplement Annoy and restructure the mood translation as retrieval-augmented.
-- A learned embedding model (PyTorch) to replace the hand-engineered audio features.
-- Airflow orchestration of the data ingestion pipeline.
+The project's current direction is data engineering: an event pipeline built on top of this app, in `pipeline/`. See [docs/data_engineering_plan.md](docs/data_engineering_plan.md).
+
+- Versioned events and instrumentation, anonymous and session IDs, a live A/B split, and a feedback endpoint.
+- A seeded traffic simulator that produces duplicates and late-arriving events on purpose.
+- dbt models on DuckDB: staging, sessions, a funnel, and user and track dimensions.
+- Airflow orchestration with partitions, retries and backfill, plus dbt data quality tests in GitHub Actions.
+- Kafka ingestion writing date-partitioned Parquet, and a Spark batch job compared against the dbt models.
+
+On hold (the earlier DS/ML roadmap): a vector database / RAG restructuring of the mood translation, and a learned embedding model in PyTorch to replace the hand-engineered audio features.

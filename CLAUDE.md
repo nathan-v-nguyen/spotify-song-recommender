@@ -88,7 +88,7 @@ Planned, not yet created (see Next Steps / ML v2 backlog below):
 | Database | PostgreSQL 15 (Docker) |
 | Similarity search | Annoy — candidate for replacement/augmentation by a vector DB, see Project Goals |
 | Ranking | numpy (`ranker_a` live; `ranker_b` popularity-boost ranker, eval-only); LightGBM ranker not built — not currently scheduled, see Current Status |
-| LLM | Anthropic SDK — claude-sonnet-4-20250514 |
+| LLM | Anthropic SDK — claude-haiku-4-5-20251001 (mood translation), claude-sonnet-5-5 (explanations) |
 | Spotify client | spotipy |
 | Rate limiting | slowapi |
 | Testing | pytest + httpx |

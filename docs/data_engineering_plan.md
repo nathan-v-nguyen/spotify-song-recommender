@@ -4,7 +4,7 @@ This plan supersedes every earlier roadmap in this repo. The DS/ML and SWE plans
 
 ## Goal
 
-A data engineering internship for Summer 2027 at a consumer entertainment or engagement company.
+A data engineering internship for Summer 2027 at a consumer entertainment or engagement company or startup.
 By 2027-01-05, events from Moodify and a simulator flow through Kafka into tested dbt models,
 scheduled by Airflow, and Nathan can explain every piece without notes. Spark is the last step.
 
@@ -20,7 +20,7 @@ Assumes about 5 focused hours a day, 5 days a week.
 | A/B test | Group hardcoded to `A`; `ranker_b` is offline only | Assignment by hashed anonymous ID, `ranker_b` live as variant B |
 | Users and sessions | None; one shared API key | Anonymous ID and session ID from the browser |
 | Tests and CI | Two empty test files, no workflow | pytest and dbt build in GitHub Actions |
-| README | Claims A/B testing with live metrics | Only what runs today |
+| README | Rewritten 2026-12-15 to claim only what runs today | Pipeline section added as each piece runs |
 
 ## Schedule
 
@@ -28,7 +28,7 @@ Add one tool at a time and pass each block's check before starting the next.
 
 | Dates | Build | Learn | Done when |
 |---|---|---|---|
-| Dec 16 | Send applications; fix the README and matching resume claims; confirm Docker runs | Setup | Riot application sent (closes Jan 4, 2027) |
+| Dec 16 | Send applications; match resume claims to the corrected README; confirm Docker runs | Setup | First round of applications sent (earliest target deadlines close in early January 2027) |
 | Dec 17-19 | Event schema (Pydantic); anonymous and session IDs; live A/B split; feedback endpoint and buttons; events written to files | Event design, idempotent writes | One search and one like appear as valid events |
 | Dec 20-23 | Seeded simulator with duplicates and late events; dbt with DuckDB: staging, sessions, funnel, user and track dimensions | Grain, star schema, window functions | Sessionization SQL written by hand |
 | Dec 26-29 | Airflow daily DAG with partitions, retries, backfill; dbt tests for keys, accepted values, freshness, volume; GitHub Actions | Orchestration, data quality, CI | Rerunning a day gives identical rows; bad data fails the run |
