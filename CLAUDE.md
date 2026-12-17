@@ -59,8 +59,15 @@ spotify-song-recommender/
 │           ├── SearchForm.tsx
 │           ├── SongCard.tsx
 │           └── ResultsList.tsx
+├── pipeline/                # data engineering pipeline — own venv (pipeline/venv) and requirements.txt
+│   ├── events/schema.py     # Pydantic event schema v1: shared envelope + typed properties for 5 event types
+│   ├── simulator/           # seeded fake traffic: behavior.py (users, sessions, planted variant B lift), delivery.py (duplicates, late arrivals), run.py (CLI)
+│   ├── data/                # generated, gitignored: raw/received_date=YYYY-MM-DD/events.jsonl, answer_key.json, moodify.duckdb
+│   ├── moodify_dbt/         # dbt project on DuckDB: models/staging/stg_events.sql (dedupe) + _sources.yml + _stg_events.yml (tests)
+│   ├── practice/            # Nathan's hand-written SQL exercises (01_dedupe.sql)
+│   └── tests/               # pytest — test_schema.py, test_simulator.py (16 tests)
 ├── alembic/                 # Migration environment and versions
-├── tests/                   # pytest — test_health.py, test_recommend.py only; not currently being expanded
+├── tests/                   # app tests — test_health.py, test_recommend.py, both empty
 ├── .env                     # Never commit
 ├── alembic.ini
 ├── render.yaml              # Render Blueprint (API + Postgres)
@@ -68,11 +75,10 @@ spotify-song-recommender/
 ├── docker-compose.yml
 └── requirements.txt
 
-Planned, not yet created (see Next Steps / ML v2 backlog below):
-  app/experiment.py          # A/B assignment + metrics — logic currently inlined in main.py, not extracted
-  vector DB / RAG component  # Pinecone or FAISS, replacing/augmenting Annoy — Priority 2
-  learned embedding model    # PyTorch, replacing the hand-engineered audio features — Priority 3
-  Airflow DAG                # orchestrating the data ingestion/feature pipeline — stretch
+Planned, not yet created (see docs/data_engineering_plan.md):
+  more dbt models            # sessions, funnel, user and track dimensions (step 2)
+  Airflow DAG                # daily runs with partitions, retries, backfill (step 3)
+  .github/workflows/         # CI: pytest and dbt build (step 4; the folder exists but is empty)
 ```
 
 ---
@@ -192,7 +198,16 @@ pytest tests/ -v
 
 # Activate venv
 source venv/bin/activate
+
+# --- Data engineering pipeline (separate venv: pipeline/venv, deps in pipeline/requirements.txt) ---
+source pipeline/venv/bin/activate
+python -m pipeline.simulator.run          # regenerate pipeline/data/ (seed 42, 500 users, 14 days); prints the answer key
+python -m pytest pipeline/tests -q        # schema + simulator tests
+cd pipeline/moodify_dbt && dbt build      # build models and run their tests (run dbt from this folder: paths are relative)
+dbt show --inline "select count(*) from {{ ref('stg_events') }}"   # expect 40,740 with the default seed
 ```
+
+Only one process can open `pipeline/data/moodify.duckdb` for writing: close the DuckDB UI (`CALL start_ui()`) before running dbt.
 
 **Important:** Homebrew PostgreSQL conflicts with Docker on port 5432. Stop it before working:
 ```bash
@@ -284,12 +299,18 @@ brew services stop postgresql@15
 - Strategy B (LightGBM ranker) — not built (the name `ranker_b` is now used by the popularity-boost ranker, which is eval-only and not an A/B arm)
 - A/B assignment — both endpoints hardcode `experiment_group="A"`; not wired to the API-key hash yet
 
-**In progress:**
-- Nothing actively in progress. The React frontend is feature- and styling-complete and frozen — no further frontend work planned. The JWT auth work that was briefly started (users table design, `/auth/*` contracts) was abandoned when the project pivoted back to DS/ML; none of that was implemented and none of it carries forward.
-- MLOps / experiment tracking (Priority 1) is mostly done: on the corrected eval (frozen mood vectors), `baseline` plus a four-point popularity-weight sweep (0.05 / 0.1 / 0.2 / 0.5) are logged and compared in the MLflow UI, with params, metrics, and artifacts captured (definition of done met; scatter plots of popularity vs similarity available in the compare view). The config object and CLI selection are built (`scripts/run_config.py`). The pool-size sweep (500 / 1000 / 2000 / 5000 at w=0.2) is done and confirmed the retrieval ceiling. Remaining (all optional): a trustworthy latency measurement (untimed warm-up + repeated timings, median) and a rerun of the pool configs, per-query logging, and cleanups (`evaluate_*` slightly exceed the 40-line guideline — relaxed for this script).
-- RAG/vector DB, deep learning component, and Airflow have not yet been started.
+**Data engineering pipeline (current priority):**
+- Plan reordered 2026-12-17 by skill value, no fixed dates (see the plan doc). Design decisions recorded there: event ownership split between browser and API, browser-assigned session IDs (Nathan still writes the sessionization SQL as an exercise), no mood text anywhere.
+- Step 1 done: `pipeline/events/schema.py` (unknown fields rejected; `hide_input_in_errors` set on the `TypeAdapter`, because setting it on the models did not stop rejected values from appearing in errors) and the simulator. Default run: 41,499 rows, 40,740 unique events, 759 duplicates, 540 events at least 1 hour late (215 over 3 days), variant B open rate about 1.26 vs A about 1.02 per list. Same seed gives identical files. 16 pytest tests pass in `pipeline/venv`.
+- Step 2 started: dbt + DuckDB project `pipeline/moodify_dbt/`. Nathan wrote the dedupe (`ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY received_time)`, keep 1) and the source; `stg_events` returns 40,740 rows; tests `unique`/`not_null` on `event_id` and `accepted_values` on `event_type` pass, and `unique` failed with 759 when dedupe was switched off. Next: select explicit columns and unpack `properties` in staging (drop `row_number`), grain, then sessions, funnel, user and track dimensions.
+- App changes made for the plan: mood requests now log the 8 translated features in `recommendation_logs.input_data` (never the text; older rows unchanged); explainer moved to `claude-sonnet-5-5` (Sonnet 4 was retired 2026-06-15, so explanations had been silently null since the Sep 8 commit); missing `X-API-Key` returns 401; `limit` is honored.
 
-**Next steps:** follow the schedule in `docs/data_engineering_plan.md`.
+**In progress:**
+- The data engineering pipeline above. The React frontend changes only for what the plan needs (step 6). The JWT auth work that was briefly started (users table design, `/auth/*` contracts) was abandoned when the project pivoted back to DS/ML; none of that was implemented and none of it carries forward.
+- MLOps / experiment tracking (Priority 1) is mostly done: on the corrected eval (frozen mood vectors), `baseline` plus a four-point popularity-weight sweep (0.05 / 0.1 / 0.2 / 0.5) are logged and compared in the MLflow UI, with params, metrics, and artifacts captured (definition of done met; scatter plots of popularity vs similarity available in the compare view). The config object and CLI selection are built (`scripts/run_config.py`). The pool-size sweep (500 / 1000 / 2000 / 5000 at w=0.2) is done and confirmed the retrieval ceiling. Remaining (all optional): a trustworthy latency measurement (untimed warm-up + repeated timings, median) and a rerun of the pool configs, per-query logging, and cleanups (`evaluate_*` slightly exceed the 40-line guideline — relaxed for this script).
+- RAG/vector DB and the deep learning component were never started (on hold).
+
+**Next steps:** step 2 in `docs/data_engineering_plan.md` — tidy `stg_events`, then grain and the sessions model.
 
 **Previous DS/ML next steps (on hold as of 2026-12-15):**
 1. MLOps / experiment tracking — finish up: (a) optional: make latency trustworthy — add an untimed warm-up pass and time each query several times (median), then rerun the pool configs, since latency is now the cost axis of the pool-size tradeoff and the current single cold-ish measurements are non-monotonic (track 0.032 / 0.052 / 0.338 / 0.223 s across pools 500 / 1000 / 2000 / 5000); (b) optionally log per-query values to see which query drives each metric. Tracking belongs in offline scripts, not the live request path

@@ -500,7 +500,7 @@ This is a portfolio project for data engineering internship recruiting, so succe
 | Experiment tracking | MLflow | 3.16.1 | Built (Section 29). Logs offline evaluation runs: parameters, metrics, artifacts |
 | Vector search / RAG | Pinecone or FAISS | — | **Not built, on hold (Part 4).** Replaces/augments Annoy; restructures mood translation as an actual RAG pipeline |
 | Deep learning | PyTorch | — | **Not built, on hold (Part 4).** Learned embedding model replacing the hand-engineered audio features |
-| Data pipeline | dbt, DuckDB, Airflow, Kafka, MinIO, Spark | — | **Not built — current priority.** Lives in `pipeline/` with its own dependencies; see `docs/data_engineering_plan.md` |
+| Data pipeline | dbt, DuckDB, Airflow, Kafka, MinIO, Spark | — | **In progress — current priority.** Built: event schema, simulator, a dbt staging model with tests. Not built: Airflow, Kafka, MinIO, Spark. Lives in `pipeline/` with its own dependencies; see `docs/data_engineering_plan.md` |
 | Deployment | Render | — | Docker-native; free web service + PostgreSQL (90-day free then $7/mo); recruiter-friendly live URL |
 
 **Dropped (see Section 0):** JWT auth (PyJWT + passlib/bcrypt), part of the abandoned SWE-focused pivot and never implemented. GitHub Actions CI was dropped with it but is back in scope through `docs/data_engineering_plan.md`.

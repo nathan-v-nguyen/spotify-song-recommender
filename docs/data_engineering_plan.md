@@ -21,8 +21,16 @@ Code goes in a new `pipeline/` folder and gets its own resume entry.
 | Feedback | Table only, no endpoint or buttons | `POST /feedback` and like/dislike buttons |
 | A/B test | Group hardcoded to `A`; `ranker_b` is offline only | Assignment by hashed anonymous ID, `ranker_b` live as variant B |
 | Users and sessions | None; one shared API key | Anonymous ID and session ID from the browser |
-| Tests and CI | Two empty test files, no workflow | pytest and dbt build in GitHub Actions |
+| Tests and CI | App: two empty test files. Pipeline: 16 pytest tests and 3 dbt tests, run by hand. No workflow | pytest and dbt build in GitHub Actions |
 | README | Rewritten 2026-12-15 to claim only what runs today | Pipeline section added as each piece runs |
+
+## Progress
+
+- **Step 1, done.** Event schema in `pipeline/events/`; simulator in `pipeline/simulator/` (default seed: 41,499 rows,
+  40,740 unique events, 759 duplicates, 540 events at least an hour late). Same seed gives identical files.
+- **Step 2, started.** dbt project in `pipeline/moodify_dbt/`: a source for the raw files and `stg_events`, which keeps
+  the first-received copy of each event (40,740 rows), with `unique`, `not_null` and `accepted_values` tests. Next:
+  unpack `properties` into columns, then sessions, funnel, and user and track dimensions.
 
 ## Steps
 

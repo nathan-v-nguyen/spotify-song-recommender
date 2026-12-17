@@ -69,10 +69,10 @@ The pitch is the data platform built around that product: versioned events, dedu
 | Migrations | Alembic | Schema version control |
 | Spotify client | spotipy | Spotify API wrapper |
 | Containerization | Docker + docker-compose | Run everything with one command |
-| Testing | pytest + httpx | Both test files are empty today; tests and CI are part of the data engineering plan |
+| Testing | pytest + httpx | App test files are empty; the pipeline has 16 pytest tests and 3 dbt tests; CI is step 4 of the plan |
 | Experiment tracking | MLflow 3.16.1 (chosen over W&B) | Live — runs logged from `scripts/evaluate_pipeline.py` to local SQLite (`mlflow.db`) + `mlruns/` artifacts; remaining work on hold |
 | Event schema | Pydantic | Built — versioned events with no free text (`pipeline/events/`), plus a traffic simulator (`pipeline/simulator/`) |
-| Data modeling | dbt + DuckDB | Planned — staging, sessions, funnel, user and track dimensions |
+| Data modeling | dbt + DuckDB | In progress — `stg_events` (dedupe) with tests built; sessions, funnel, user and track dimensions next |
 | Orchestration | Airflow | Planned — daily DAG with partitions, retries, backfill |
 | Data quality / CI | dbt tests + GitHub Actions | Planned — keys, accepted values, freshness, volume |
 | Cloud warehouse | Snowflake | Planned — the same dbt project, moved from DuckDB |

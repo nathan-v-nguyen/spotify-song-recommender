@@ -67,4 +67,6 @@ mlflow ui                                       # then open http://localhost:500
 
 ## What's next
 
-An event data pipeline built on top of this app: a versioned event schema and traffic simulator, dbt models on DuckDB, Airflow orchestration with partitions and backfill, data quality tests in CI, instrumentation of the real app, Kafka ingestion to date-partitioned Parquet, and a Spark job compared against the dbt models. Plan: [docs/data_engineering_plan.md](docs/data_engineering_plan.md).
+An event data pipeline built on top of this app: a versioned event schema and traffic simulator, dbt models on DuckDB, Airflow orchestration with partitions and backfill, data quality tests in CI, instrumentation of the real app, Kafka ingestion to date-partitioned Parquet, and a Spark job compared against the dbt models.
+
+Built so far, on simulated data only: the event schema, a seeded simulator that plants duplicates and late events, and a dbt staging model on DuckDB that removes duplicates, with tests. Plan: [docs/data_engineering_plan.md](docs/data_engineering_plan.md).
