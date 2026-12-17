@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: stg_events
+    description: One row per event, keeping the copy received first.
+    columns:
+      - name: event_id
+        data_tests:
+          - unique
+          - not_null
+      - name: event_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["session_started", "search_submitted", "recommendations_served", "track_opened", "feedback_submitted"]

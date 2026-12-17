@@ -1,0 +1,4 @@
+name: moodify
+version: "1.0"
+profile: moodify
+model-paths: ["models"]
