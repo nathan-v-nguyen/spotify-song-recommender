@@ -678,7 +678,7 @@ CREATE INDEX ix_tracks_spotify_id ON tracks (spotify_id);
 CREATE TABLE recommendation_logs (
     id               SERIAL PRIMARY KEY,
     request_type     VARCHAR,          -- "track" or "mood"
-    input_data       VARCHAR,          -- raw user input (mood string or spotify_id)
+    input_data       VARCHAR,          -- spotify_id, or JSON of the 8 translated mood features
     experiment_group VARCHAR,          -- "A" or "B"
     strategy_used    VARCHAR,          -- "cosine_similarity" or "mood_weighted"
     recommendations  VARCHAR,          -- JSON array of spotify_ids: '["id1","id2",...]'

@@ -4,7 +4,7 @@
 
 Moodify is a music recommendation app (FastAPI backend, React frontend) that returns 10 songs for a seed track or a mood description.
 
-**Current priority (set 2026-12-15): data engineering.** Nathan is targeting data engineering internships for Summer 2027 at consumer entertainment and engagement companies. Build an event pipeline on top of Moodify in `pipeline/`: event schema and instrumentation, simulator, dbt + DuckDB, Airflow, data quality and CI, Kafka, then Spark. **Follow [docs/data_engineering_plan.md](docs/data_engineering_plan.md).**
+**Current priority (set 2026-12-15): data engineering.** Nathan is targeting data engineering internships for Summer 2027 at consumer entertainment and engagement companies. Build an event pipeline on top of Moodify in `pipeline/`: event schema and simulator, dbt + DuckDB, Airflow, data quality and CI, a Snowflake port, real app events, Kafka, then Spark. Dates are flexible; a step ends when its check passes. **Follow [docs/data_engineering_plan.md](docs/data_engineering_plan.md).**
 
 **On hold:** the DS/ML roadmap (RAG/vector DB, PyTorch embedding model, remaining MLflow work) and the earlier SWE roadmap (auth, system design write-up). Do not work on them unless Nathan asks.
 

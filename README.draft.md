@@ -156,10 +156,10 @@ mlflow ui                                         # then open http://localhost:5
 
 The project's current direction is data engineering: an event pipeline built on top of this app, in `pipeline/`. See [docs/data_engineering_plan.md](docs/data_engineering_plan.md).
 
-- Versioned events and instrumentation, anonymous and session IDs, a live A/B split, and a feedback endpoint.
-- A seeded traffic simulator that produces duplicates and late-arriving events on purpose.
+- A versioned event schema, and a seeded traffic simulator that produces duplicates and late-arriving events on purpose.
 - dbt models on DuckDB: staging, sessions, a funnel, and user and track dimensions.
 - Airflow orchestration with partitions, retries and backfill, plus dbt data quality tests in GitHub Actions.
+- Instrumentation of the real app: anonymous and session IDs, an event collector, and a feedback endpoint.
 - Kafka ingestion writing date-partitioned Parquet, and a Spark batch job compared against the dbt models.
 
 On hold (the earlier DS/ML roadmap): a vector database / RAG restructuring of the mood translation, and a learned embedding model in PyTorch to replace the hand-engineered audio features.

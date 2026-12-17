@@ -23,7 +23,7 @@ This project started as a two-stage retrieval-ranking recommendation pipeline, a
 3. A defensible deep learning component — a learned embedding model (PyTorch) replacing the hand-engineered audio features
 4. (Stretch) Airflow orchestration for the data ingestion/feature pipeline
 
-**Pivot 3 (current, 2026-12-15):** data engineering internships at consumer entertainment and engagement companies and startups. The recommender stays as the application that produces events, and the work goes into the pipeline around it: event schema, simulator, dbt + DuckDB, Airflow, data quality and CI, Kafka, then Spark. The React frontend is unfrozen only for what that needs. See [data_engineering_plan.md](data_engineering_plan.md).
+**Pivot 3 (current, 2026-12-15):** data engineering internships at consumer entertainment and engagement companies and startups. The recommender stays as the application that produces events, and the work goes into the pipeline around it: event schema and simulator, dbt + DuckDB, Airflow, data quality and CI, a Snowflake port, real app events, Kafka, then Spark. The React frontend is unfrozen only for what that needs. See [data_engineering_plan.md](data_engineering_plan.md).
 
 Full detail on the Pivot 2 items lives in `docs/project_spec.md`, Part 4 (Sections 29–32). Part 3 (Sections 24–28) documents the abandoned SWE-focused pivot — Section 24 (React frontend) is an accurate record of what was built and kept; Sections 25–28 are not being pursued.
 
@@ -39,7 +39,7 @@ A full-stack music recommendation product that serves as the event source for a 
 2. **Explainability** — every mood recommendation includes a plain English explanation of why it fits (track searches return none)
 3. **A/B testing framework** — intended design only: requests are logged, but every request uses Strategy A and there are no live metrics yet
 
-The pitch is the data platform built around that product: versioned events, deduplicated and sessionized dbt models, scheduled and backfillable runs, data quality checks in CI, and streaming ingestion. None of the pipeline exists yet; it is being built in `pipeline/`. This is built to demonstrate data engineering skill to internship interviewers, with the recommender and its MLflow evaluation as supporting context.
+The pitch is the data platform built around that product: versioned events, deduplicated and sessionized dbt models, scheduled and backfillable runs, data quality checks in CI, and streaming ingestion. So far only the event schema and traffic simulator exist, in `pipeline/`. This is built to demonstrate data engineering skill to internship interviewers, with the recommender and its MLflow evaluation as supporting context.
 
 ---
 
@@ -71,12 +71,13 @@ The pitch is the data platform built around that product: versioned events, dedu
 | Containerization | Docker + docker-compose | Run everything with one command |
 | Testing | pytest + httpx | Both test files are empty today; tests and CI are part of the data engineering plan |
 | Experiment tracking | MLflow 3.16.1 (chosen over W&B) | Live — runs logged from `scripts/evaluate_pipeline.py` to local SQLite (`mlflow.db`) + `mlruns/` artifacts; remaining work on hold |
-| Event schema | Pydantic | Planned — versioned events with no free text |
+| Event schema | Pydantic | Built — versioned events with no free text (`pipeline/events/`), plus a traffic simulator (`pipeline/simulator/`) |
 | Data modeling | dbt + DuckDB | Planned — staging, sessions, funnel, user and track dimensions |
 | Orchestration | Airflow | Planned — daily DAG with partitions, retries, backfill |
 | Data quality / CI | dbt tests + GitHub Actions | Planned — keys, accepted values, freshness, volume |
+| Cloud warehouse | Snowflake | Planned — the same dbt project, moved from DuckDB |
 | Streaming | Kafka | Planned — collector produces, consumer writes Parquet |
-| Object storage | MinIO | Planned — date-partitioned Parquet files |
+| Object storage | MinIO | Optional, at the end — Parquet goes to local folders first |
 | Batch processing | Spark | Planned, last — sessions job compared with dbt |
 | Vector search / RAG, deep learning | Pinecone or FAISS, PyTorch | On hold, not built |
 | Deployment | Render | Config is in the repo; nothing is provisioned |
@@ -135,7 +136,7 @@ spotify-song-recommender/
 └── requirements.txt
 
 Planned, not yet created (see data_engineering_plan.md):
-  pipeline/                  # event schema, simulator, dbt project, Airflow DAG, Kafka, Spark;
+  pipeline/                  # events/, simulator/ and moodify_dbt/ exist; Airflow DAG, Kafka, Spark do not;
                              # its dependencies stay separate from the app's requirements.txt
   .github/workflows/         # CI: pytest and dbt build (the folder exists but is empty)
 ```
@@ -171,7 +172,7 @@ Logs every request for monitoring and A/B experiment data.
 ```python
 id              Integer, primary key, auto-increment
 request_type    String       # "track" or "mood"
-input_data      String       # what the user sent
+input_data      String       # track: spotify_id; mood: JSON of the 8 translated features (never the text)
 experiment_group String      # always "A" today
 strategy_used   String       # always "cosine_similarity" today
 recommendations String       # JSON array of returned spotify_ids
@@ -214,7 +215,7 @@ POST /recommend/mood             → natural language mood → top 10 tracks wit
 Planned / not yet built (design contract in project_spec.md Section 6):
 ```
 GET  /recommend/explain/{id}     → explanation for a specific recommendation log
-POST /feedback                   → thumbs up/down on a specific track recommendation   (data engineering plan, Dec 17-19)
+POST /feedback                   → thumbs up/down on a specific track recommendation   (data engineering plan, step 6)
 GET  /experiments/results        → live A/B metrics comparing Strategy A vs B           (on hold)
 GET  /catalog/stats              → total tracks, audio feature distributions
 GET  /track/{spotify_id}         → details on a specific track
@@ -449,7 +450,7 @@ Completed:
 - **Known gap, not being resolved:** the frontend authenticates to `/recommend/*` with a dev API key read from `frontend-react/.env` (`VITE_API_KEY`, gitignored). This is an explicitly called-out violation of "never expose API keys client-side", acceptable only for local-only dev traffic on a frozen demo frontend. Auth work to fix this properly was explored and abandoned in Pivot 2 (see Project Evolution) — if this frontend is ever put in front of real users, this needs revisiting first.
 
 In progress:
-- The event pipeline is next; nothing in `pipeline/` exists yet. Schedule: [data_engineering_plan.md](data_engineering_plan.md). The React frontend is complete and changes only for what the plan needs. JWT auth was abandoned, unimplemented, in Pivot 2.
+- The event pipeline. Step 1 (event schema and simulator) is built. Step 2 (dbt + DuckDB) has started: a staging model (`stg_events`) with deduplication and tests, in `pipeline/moodify_dbt/`. Plan: [data_engineering_plan.md](data_engineering_plan.md). The React frontend is complete and changes only for what the plan needs. JWT auth was abandoned, unimplemented, in Pivot 2.
 
 On hold (earlier DS/ML work, kept as a record):
 - MLOps / experiment tracking: core done, remaining items optional. Built: a fixed evaluation set (`scripts/eval_queries.py` — 6 mood strings + 6 seed tracks covering the valence/energy quadrants, high speechiness, and high instrumentalness/acousticness) and an offline harness (`scripts/evaluate_pipeline.py`) reporting average top-10 similarity, latency, and average popularity for mood and track queries. MLflow is now wired into `evaluate_pipeline.py`: one run per pipeline configuration (mood and track evaluations share a run), logging params (`n_trees`, `popularity_target`, `candidate_pool_size`, `index_hash`, `ranker`, `popularity_weight`), the 6 metrics, and artifacts (`scaler.pkl`, `eval_queries.py`, and `eval_mood_features.json` every run; `annoy_index.ann` only when its content hash is new). Runs live in a local SQLite file (`mlflow.db`, MLflow 3.x default) plus `mlruns/` for artifacts, both gitignored; view with `mlflow ui` from the project root (use the "Model training" view, not GenAI). Mood query vectors are frozen (`scripts/eval_mood_features.json`, generated by `scripts/freeze_mood_features.py` as the median of 5 `translate_mood` calls per string) so the eval is deterministic and makes no Claude calls. Run definitions live in one place: `scripts/run_config.py` holds a frozen, validated `RunConfig` dataclass (contradictory configs, e.g. ranker A with a weight, can't be created), a registry of named configs, and `build_ranker` / `config_params` so the executed ranker and the logged params come from the same object. A run is launched by name: `python3 -m scripts.evaluate_pipeline boost-w0.2`. Note: `popularity_target` (75) also feeds Annoy retrieval in mood mode for *both* rankers (ranker B ignores it only in ranking); the first five runs logged it as "N/A" for ranker B, which was inaccurate, though retrieval was identical across them so the comparisons stand.
@@ -460,7 +461,7 @@ On hold (earlier DS/ML work, kept as a record):
 - RAG/vector DB and the deep learning component were never started.
 - The frontend styling has not yet been reviewed in a browser by Nathan — it's verified by a clean tsc/vite/eslint run, not by a screenshot.
 
-**Moved into the data engineering plan:** `POST /feedback` and a live A/B split (currently hardcoded to "A"). **Still backlog:** `GET /experiments/results` and the LightGBM ranker. Full detail in `docs/project_spec.md` Section 3.
+**Moved into the data engineering plan:** `POST /feedback` (step 6) and a live A/B split (optional, at the end; currently hardcoded to "A"). **Still backlog:** `GET /experiments/results` and the LightGBM ranker. Full detail in `docs/project_spec.md` Section 3.
 
 **Previous next steps (on hold; current plan is `data_engineering_plan.md`) — see `docs/project_spec.md` Part 4 for full detail on each:**
 1. MLOps / experiment tracking (Section 29) — core done (baseline plus a four-point weight sweep on the corrected eval, compared in the MLflow UI). Config object, CLI selection, and the pool-size sweep are done. Optional: a trustworthy latency measurement (untimed warm-up plus repeated timings, median) with a rerun of the pool configs; per-query logging
